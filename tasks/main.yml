@@ -1,0 +1,41 @@
+- name: Install OS deps for flask-mysqldb
+  ansible.builtin.apt:
+    name:
+      - default-libmysqlclient-dev
+      - pkg-config
+    state: present
+
+- name: Ensure MariaDB is running
+  ansible.builtin.service:
+    name: mariadb
+    state: started
+    enabled: true
+
+- name: Create database
+  community.mysql.mysql_db:
+    name: "{{ nameDatabase }}"
+    state: present
+    login_unix_socket: "{{ mysql_socket }}"
+
+- name: Create DB user
+  community.mysql.mysql_user:
+    name: "{{ db_user }}"
+    password: "{{ db_Password }}"
+    priv: "employee_db.*:ALL"
+    host: "%"
+    state: present
+    login_unix_socket: "{{ mysql_socket }}"
+
+- name: Create app folder
+  ansible.builtin.file:
+    path: /opt/web_deployment
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy source code
+  ansible.builtin.copy:
+    src: app.py
+    dest: /opt/web_deployment/app.py
+
